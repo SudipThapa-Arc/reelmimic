@@ -15,7 +15,7 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Readable } from 'node:stream';
-import type { AgentEvent, AgentKind, AgentStatus } from '../../shared/types.ts';
+import type { AgentEvent, AgentKind, AgentResult, AgentRun, AgentStatus } from '../../shared/types.ts';
 import { killTree, treeOpts } from '../runner.ts';
 import { runGemini } from './gemini.ts';
 
@@ -26,16 +26,7 @@ const NPM_CODEX = IS_WIN && process.env.APPDATA ? join(process.env.APPDATA, 'npm
 const codexBin = () => process.env.CODEX_BIN || (NPM_CODEX && existsSync(NPM_CODEX) ? NPM_CODEX : 'codex');
 const CLAUDE_TOOLS = 'Bash,Read,Write,Edit,Glob,Grep,Skill,WebFetch,WebSearch,TodoWrite';
 
-export interface AgentRun {
-  kind: AgentKind;
-  cwd: string;
-  prompt: string;
-  sessionId?: string | null;
-  onEvent?: (e: AgentEvent) => void;
-  signal?: AbortSignal;
-  env?: Record<string, string>;   // extra environment for the agent and everything it starts (its hooks read REELMIMIC_JOB_DIR)
-}
-export interface AgentResult { sessionId?: string | null; text: string; ok: boolean; code: number | null; stderr: string; lastError: string }
+export type { AgentRun, AgentResult };
 // Turn state while the CLI streams: filled in by the parsers, returned when the process closes
 interface TurnState { sessionId?: string | null; text: string; ok: boolean; cost: number | null; lastError: string }
 type Emit = (e: AgentEvent) => void;

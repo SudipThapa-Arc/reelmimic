@@ -210,4 +210,23 @@ export interface Snapshot {
 // Server-Sent Events on /api/projects/:id/events
 export type ServerEvent = { type: 'job'; stage: Stage } | { type: 'log'; ev: LogEvent };
 
-export type AgentStatus = Record<AgentKind, string | null>;
+export type AgentStatus = Partial<Record<AgentKind, string | null>>;
+
+export interface AgentRun {
+  kind: AgentKind;
+  cwd: string;
+  prompt: string;
+  sessionId?: string | null;
+  onEvent?: (e: AgentEvent) => void;
+  signal?: AbortSignal;
+  env?: Record<string, string>;
+}
+
+export interface AgentResult {
+  sessionId?: string | null;
+  text: string;
+  ok: boolean;
+  code: number | null;
+  stderr: string;
+  lastError: string;
+}
