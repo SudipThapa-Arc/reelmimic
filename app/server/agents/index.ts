@@ -17,6 +17,7 @@ import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import type { AgentEvent, AgentKind, AgentStatus } from '../../shared/types.ts';
 import { killTree, treeOpts } from '../runner.ts';
+import { runGemini } from './gemini.ts';
 
 const IS_WIN = process.platform === 'win32';
 // An old codex-cli can shadow a current one on PATH (e.g. a runtime manager's copy). Prefer CODEX_BIN, then npm's global shim.
@@ -56,7 +57,8 @@ function probe(cmd: string): Promise<string | null> {
 
 export async function agentStatus(): Promise<AgentStatus> {
   const [claude, codex] = await Promise.all([probe('claude'), probe(codexBin())]);
-  return { claude, codex };
+  const gemini = process.env.GEMINI_API_KEY ? 'Gemini 3.5' : null;
+  return { claude, codex, gemini };
 }
 
 function lines(stream: Readable, onLine: (l: string) => void) {
@@ -121,7 +123,9 @@ export function noteDropped(st: TurnState, drop: DropTrack, emit: Emit): void {
   if (st.text || drop.n === 0 || st.lastError) return;
   emit({ type: 'error', text: `dropped ${drop.n} non-JSON stdout line(s), first 200 chars: ${drop.sample}` });
 }
-export function runAgent({ kind, cwd, prompt, sessionId, onEvent = () => {}, signal, env = {} }: AgentRun): Promise<AgentResult> {
+export function runAgent(run: AgentRun): Promise<AgentResult> {
+  if (run.kind === 'gemini') return runGemini(run);
+  const { kind, cwd, prompt, sessionId, onEvent = () => {}, signal, env = {} } = run;
   return new Promise((resolve) => {
     const st: TurnState = { sessionId, text: '', ok: false, cost: null, lastError: '' };
     const emit: Emit = (e) => { if (e.type === 'error') st.lastError = e.text; onEvent(e); };   // keep the last error for the job's error card
